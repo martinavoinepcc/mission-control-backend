@@ -939,6 +939,28 @@ async function seedProjetChalet(prisma) {
     await prisma.piece.upsert({ where: { slug: p.slug }, update: {}, create: { ...p, ordre: (i + 1) * 10 } });
   }
 
+  // Mesures relevées sur les plans (2026-12-01), en pouces : [nom, largeur, profondeur?].
+  // Remplies seulement si la pièce n'en a aucune : jamais écrasées.
+  const MESURES = {
+    'chambre-1': [['Walk-in', 106.38, 95.78], ['Chambre, largeur partielle', 85.35], ['Mur de gauche, segment du haut 1', 13.24], ['Mur de gauche, segment du haut 2', 23.07], ['Mur de gauche, segment du bas', 27.32]],
+    'sdb-1': [['Salle de bain', 93.08, 125.65]],
+    cuisine: [['Cuisine', 269.32, 110.09], ['Profondeur côté droit', 102.52]],
+    sejour: [['Aire ouverte avec la cuisine', 330.86, 306.83], ['Séjour et salle à manger', 330.86, 207.25], ['À gauche du foyer', 127.2], ['À droite du foyer', 127.46]],
+    mudroom: [['Mudroom (largeur à revérifier)', 107.8, 95.89], ['Salle d’eau', 56.11, 95.46], ['Corridor, longueur', 221.62], ['Hall, longueur', 216.65], ['Escalier, ouverture au plancher', 99.37, 114.13]],
+    'terrasse-rdc': [['Terrasse couverte', 231.78, 256.75], ['Au bas de l’escalier', 36.5]],
+    famille: [['Salle familiale', 218.78, 118.35], ['Gym, largeur', 175.92], ['Profondeur salle familiale et gym', 268.68]],
+    'chambre-2': [['Chambre (« rangement » sur le plan)', 144.61, 106.12]],
+    'chambre-3': [['Chambre', 132.7, 148.96]],
+    'chambre-4': [['Chambre', 127.17, 149.13]],
+    'sdb-2': [['Salle de bain', 61.46, 105.97], ['Lingerie', 61.09, 37.92]],
+    lavage: [['Salle de lavage', 66.06, 106.12]],
+    mecanique: [['Système de filtration', 98.57, 52.28], ['Près du gym', 35.63, 106.38]],
+  };
+  for (const [slug, liste] of Object.entries(MESURES)) {
+    const mesures = liste.map(([nom, l, p]) => (p ? { nom, l, p } : { nom, l }));
+    await prisma.piece.updateMany({ where: { slug, mesures: { equals: [] } }, data: { mesures } });
+  }
+
   if ((await prisma.reglement.count()) === 0) {
     // Tout reste « à confirmer » avec l'inspecteur municipal (terrain riverain).
     const REGLEMENTS = [

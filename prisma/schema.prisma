@@ -906,6 +906,7 @@ model Piece {
   qui       String?
   icone     String? // Font Awesome sans « fa-»
   cotes     Json     @default("[]") // ["10′-3½″ × 10′-9¾″", "Niche pour chevet"]
+  mesures   Json     @default("[]") // relevés sur plan, en pouces : [{ "nom": "Walk-in", "l": 106.38, "p": 95.78 }]
   image     String? // nom de fichier dans public/mockups/pieces-img/
   ordre     Int      @default(0)
   createdAt DateTime @default(now())
