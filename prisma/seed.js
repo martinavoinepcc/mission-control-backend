@@ -200,6 +200,31 @@ const APPS = [
     realm: 'FAMILY', // même royaume que `carriere` — tableau de bord principal, Martin seul
     url: '/alison-simulateur.html',
   },
+  {
+    // Formation C2 / simulation (2026-12-02). PRIVÉE : Martin seulement — même
+    // mécanisme que `carriere` (aucun autre membre dans les boucles d'accès).
+    // Ouvrable à un autre membre depuis le panneau admin, comme toute app.
+    slug: 'formation-c2',
+    name: 'Formation C2',
+    description: 'Commandement et contrôle, simulation, wargaming : modules et examens — privé.',
+    icon: 'graduation-cap',
+    color: '#1F6F8B',
+    isMockup: false,
+    realm: 'FAMILY',
+    url: '/formation-c2.html',
+  },
+  {
+    // Wargame / simulation constructive + conception d'exercices (2026-12-02).
+    // PRIVÉE : Martin seulement — même mécanisme que `carriere`.
+    slug: 'wargame',
+    name: 'Wargame',
+    description: 'Simulation constructive, scénarios, exercices et analyse — privé.',
+    icon: 'chess-knight',
+    color: '#4B5D3A',
+    isMockup: false,
+    realm: 'FAMILY',
+    url: '/wargame.html',
+  },
 ];
 
 async function main() {

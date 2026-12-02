@@ -1086,3 +1086,19 @@ model CarriereJournal {
 
   @@index([ownerId])
 }
+
+// État JSON privé par utilisateur pour les apps statiques (formation-c2, wargame).
+// Additif (2026-12-02). Une ligne par (utilisateur, app, clé). Voir routes/app-state.js.
+model AppState {
+  id        Int      @id @default(autoincrement())
+  userId    Int
+  appSlug   String
+  cle       String
+  data      Json
+  taille    Int      @default(0)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([userId, appSlug, cle])
+  @@index([userId, appSlug])
+}

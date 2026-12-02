@@ -21,6 +21,7 @@ const budgetRoutes = require('./routes/budget');
 const voyageRoutes = require('./routes/voyage');
 const carriereRoutes = require('./routes/carriere');
 const martinRoutes = require('./routes/martin');
+const appStateRoutes = require('./routes/app-state');
 const pushRoutes = require('./routes/push');
 const messagerieRoutes = require('./routes/messagerie');
 const messagerieSseRoutes = require('./routes/messagerie-sse');
@@ -105,6 +106,7 @@ app.use('/projet-chalet', projetChaletRoutes); // app unifiée « Projet chalet 
 app.use('/budget', budgetRoutes);
 app.use('/voyage', voyageRoutes);
 app.use('/carriere', carriereRoutes); // veille emploi + candidatures (privé Martin, 2026-10-07)
+app.use('/app-state', appStateRoutes); // état privé par utilisateur : formation-c2, wargame (2026-12-02)
 app.use('/api/martin', martinRoutes); // projets Martin + FRIDAY (lecture seule, toujours Martin seul)
 app.use('/push', pushRoutes);
 app.use('/conversations', messagerieRoutes);
