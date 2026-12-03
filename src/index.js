@@ -29,6 +29,7 @@ const fridayRoutes = require('./routes/friday');
 const fridayPullRouter = require('./routes/friday').pullRouter;
 const heimdallRoutes = require('./routes/heimdall');
 const heimdallInboundRouter = require('./routes/heimdall').inboundRouter;
+const claudeBotRoutes = require('./routes/claude-bot');
 const keepAlive = require('./keep-alive');
 
 const app = express();
@@ -116,6 +117,7 @@ app.use('/conversations', messagerieRoutes);
 app.use('/messagerie', messagerieSseRoutes);
 app.use('/friday', fridayRoutes);
 app.use('/heimdall', heimdallRoutes);
+app.use('/bot/claude', claudeBotRoutes); // profil Claude dans la messagerie, jeton X-Claude-Bot-Token (2026-12-03)
 
 app.use((req, res) => {
   res.status(404).json({ erreur: 'Route introuvable.' });
