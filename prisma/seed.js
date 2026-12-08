@@ -225,6 +225,18 @@ const APPS = [
     realm: 'FAMILY',
     url: '/wargame.html',
   },
+  {
+    // Pop quiz à répétition espacée (2026-12-08). PRIVÉE : Martin seulement —
+    // l'API /quiz refuse en plus tout autre compte (src/routes/quiz.js).
+    slug: 'pop-quiz',
+    name: 'Pop quiz',
+    description: 'Questions surprises et répétition espacée — privé.',
+    icon: 'brain',
+    color: '#A8552A',
+    isMockup: false,
+    realm: 'FAMILY',
+    url: '/pop-quiz.html',
+  },
 ];
 
 async function main() {

@@ -30,6 +30,8 @@ const fridayPullRouter = require('./routes/friday').pullRouter;
 const heimdallRoutes = require('./routes/heimdall');
 const heimdallInboundRouter = require('./routes/heimdall').inboundRouter;
 const claudeBotRoutes = require('./routes/claude-bot');
+const quizRoutes = require('./routes/quiz');
+const quizPlanificateur = require('./quiz/planificateur');
 const keepAlive = require('./keep-alive');
 
 const app = express();
@@ -109,6 +111,7 @@ app.use('/voyage', voyageRoutes);
 app.use('/carriere', carriereRoutes); // veille emploi + candidatures (privé Martin, 2026-10-07)
 app.use('/app-state', appStateRoutes); // état privé par utilisateur : formation-c2, wargame (2026-12-02)
 app.use('/api/martin', martinRoutes); // projets Martin + FRIDAY (lecture seule, toujours Martin seul)
+app.use('/quiz', quizRoutes); // pop quiz à répétition espacée (privé Martin, 2026-12-08)
 app.use('/push', pushRoutes);
 app.use('/conversations', messagerieRoutes);
 // V2.6 : SSE realtime stream pour la messagerie. Monté sur /messagerie pour
@@ -131,4 +134,5 @@ app.use((err, req, res, next) => {
 app.listen(PORT, () => {
   console.log('API demarree sur le port ' + PORT);
   keepAlive.start();
+  quizPlanificateur.demarrer();
 });

@@ -1102,3 +1102,57 @@ model AppState {
   @@unique([userId, appSlug, cle])
   @@index([userId, appSlug])
 }
+
+// ───── Pop quiz (2026-12-08) — privé Martin. Les questions vivent dans src/data/quiz/. ─────
+model QuizReglage {
+  id          Int       @id @default(autoincrement())
+  userId      Int       @unique
+  enPause     Boolean   @default(false)
+  pauseJusqua DateTime?
+  parJour     Int       @default(5)
+  derniereCat String?
+  updatedAt   DateTime  @updatedAt
+}
+
+model QuizProgres {
+  id           Int     @id @default(autoincrement())
+  userId       Int
+  questionId   String
+  boite        Int     @default(1)
+  vues         Int     @default(0)
+  bonnes       Int     @default(0)
+  poseeJour    String? // YYYY-MM-DD, heure de l'Est
+  repondueJour String?
+
+  @@unique([userId, questionId])
+}
+
+model QuizEnvoi {
+  id         Int       @id @default(autoincrement())
+  userId     Int
+  questionId String
+  jour       String
+  source     String // auto | manuel
+  creeA      DateTime  @default(now())
+  notifie    Int       @default(0)
+  reponduA   DateTime?
+  reponse    String?
+  choix      Int?
+  verdict    String? // bonne | partielle | mauvaise
+  feedback   Json?
+
+  @@index([userId, reponduA])
+}
+
+model QuizCreneau {
+  id      Int      @id @default(autoincrement())
+  userId  Int
+  jour    String
+  rang    Int
+  prevuA  DateTime
+  statut  String   @default("prevu") // prevu | envoi | envoye | pause | saute | echec
+  envoiId Int?
+
+  @@unique([userId, jour, rang])
+  @@index([userId, statut, prevuA])
+}
