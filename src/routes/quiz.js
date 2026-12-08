@@ -2,8 +2,7 @@
 //
 //   GET  /quiz/etat                     -> pause, questions en attente, historique, bilan
 //   POST /quiz/question                 -> une question tout de suite (sans notification)
-//   POST /quiz/envois/:id/reponse       -> { reponse } ou { choix } -> feedback complet
-//   POST /quiz/envois/:id/verdict       -> { verdict } auto-évaluation / correction du jour
+//   POST /quiz/envois/:id/reponse       -> { choix: 0-3 | null } -> feedback complet
 //   POST /quiz/pause                    -> { action: 'pause' | 'demain' | 'reprendre' }
 //   POST /quiz/test-notification        -> pose une question et envoie la notification
 const express = require('express');
@@ -13,7 +12,6 @@ const auth = require('../middleware/auth');
 const { sendPushToUser } = require('./push');
 const service = require('../quiz/service');
 const { notification, PROPRIETAIRE } = require('../quiz/planificateur');
-const { VERDICTS } = require('../quiz/juge');
 
 const prisma = new PrismaClient();
 const router = express.Router();
@@ -69,13 +67,6 @@ router.post('/question', limiteur(10), gerer(async (req, res) => {
 router.post('/envois/:id/reponse', limiteur(30), gerer(async (req, res) => {
   const { reponse, choix } = req.body || {};
   const envoi = await service.repondre(prisma, req.user.id, idEnvoi(req), { reponse, choix });
-  res.json({ envoi: service.vueEnvoi(envoi) });
-}));
-
-router.post('/envois/:id/verdict', limiteur(30), gerer(async (req, res) => {
-  const { verdict } = req.body || {};
-  if (!VERDICTS.includes(verdict)) throw new service.Erreur(400, 'Verdict invalide.');
-  const envoi = await service.reevaluer(prisma, req.user.id, idEnvoi(req), verdict);
   res.json({ envoi: service.vueEnvoi(envoi) });
 }));
 

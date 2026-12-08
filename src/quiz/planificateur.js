@@ -22,13 +22,24 @@ async function planifierJour(prisma, userId, maintenant) {
   });
 }
 
+// Adresse du site. Doit être absolue : c'est l'iPhone lui-même qui l'ouvre.
+const SITE = 'https://my-mission-control.com';
+
 function notification(envoi, question) {
-  const options = question.choix ? ` (choix ${'ABCDEFGH'.slice(0, question.choix.length)})` : '';
+  const title = `🧠 Pop quiz · ${question.cat}`;
+  const body = `${question.q} (choix A à D)`;
+  const url = `/pop-quiz.html?e=${envoi.id}`;
+  const tag = `quiz-${envoi.id}`;
   return {
-    title: `🧠 Pop quiz · ${question.cat}`,
-    body: `${question.q}${options}`,
-    url: `/pop-quiz.html?e=${envoi.id}`,
-    tag: `quiz-${envoi.id}`,
+    // « Declarative Web Push » (iOS 18.4+) : le système ouvre lui-même `navigate`
+    // quand on touche la notification, même si l'app est fermée.
+    web_push: 8030,
+    notification: { title, body, tag, navigate: SITE + url, lang: 'fr-CA', silent: false },
+    // Champs lus par notre service worker (autres navigateurs, iOS plus ancien).
+    title,
+    body,
+    url,
+    tag,
     icon: '/icons/icon-192.png',
   };
 }

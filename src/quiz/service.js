@@ -1,7 +1,7 @@
 // Opérations du pop quiz sur la base : poser une question, répondre, pause, état.
 const banques = require('./banques');
 const moteur = require('./moteur');
-const { juger, LETTRES } = require('./juge');
+const { juger, ordre } = require('./juge');
 const { jourLocal, ajouterJours, instant } = require('./temps');
 
 const PAR_JOUR = 5;
@@ -44,19 +44,20 @@ function vueEnvoi(envoi) {
   const q = banques.questions.get(envoi.questionId);
   let feedback = null;
   if (envoi.feedback) {
-    const { avant, ...reste } = envoi.feedback; // `avant` sert seulement à corriger un verdict
+    const { avant, juge, ...reste } = envoi.feedback; // anciens champs internes
     feedback = reste;
   }
+  const o = q ? ordre(envoi.id, q) : null;
   return {
     id: envoi.id,
     creeA: envoi.creeA,
     cat: q ? q.cat : null,
     document: q ? q.docTitre : null,
     question: q ? q.q : 'Question retirée de la banque.',
-    choix: q && q.choix ? q.choix : null,
+    choix: o ? o.map((i) => q.choix[i]) : null,
     reponduA: envoi.reponduA,
     reponse: envoi.reponse,
-    choisi: envoi.choix,
+    choisi: o && envoi.choix !== null && envoi.choix !== undefined ? o.indexOf(envoi.choix) : null,
     verdict: envoi.verdict,
     feedback,
   };
@@ -80,71 +81,51 @@ async function progression(prisma, userId, q, etatQuestion, jour) {
 async function enregistrerVerdict(prisma, envoi, q, verdict, base, maintenant) {
   const jour = jourLocal(maintenant);
   const cle = { userId_questionId: { userId: envoi.userId, questionId: q.id } };
-  // Correction d'un verdict : on repart de l'état d'avant la réponse (`base.avant`).
-  let depart = base.avant;
-  if (!depart) {
-    const e = await prisma.quizProgres.findUnique({ where: cle });
-    depart = e
-      ? { boite: e.boite, vues: e.vues, bonnes: e.bonnes, repondueJour: e.repondueJour }
-      : { boite: 1, vues: 0, bonnes: 0, repondueJour: null };
-  }
+  const e = await prisma.quizProgres.findUnique({ where: cle });
+  const depart = e
+    ? { boite: e.boite, vues: e.vues, bonnes: e.bonnes, repondueJour: e.repondueJour }
+    : { boite: 1, vues: 0, bonnes: 0, repondueJour: null };
   const apres = moteur.appliquer(depart, verdict, jour);
   const data = { boite: apres.boite, vues: apres.vues, bonnes: apres.bonnes, repondueJour: apres.repondueJour };
   await prisma.quizProgres.upsert({ where: cle, update: data, create: { userId: envoi.userId, questionId: q.id, ...data } });
-  const feedback = { ...base, avant: depart, progression: await progression(prisma, envoi.userId, q, apres, jour) };
+  const feedback = { ...base, progression: await progression(prisma, envoi.userId, q, apres, jour) };
   return prisma.quizEnvoi.update({ where: { id: envoi.id }, data: { verdict, feedback } });
 }
 
-async function repondre(prisma, userId, envoiId, { reponse, choix }, maintenant = new Date(), correcteur = juger) {
+/** `choix` = lettre touchée (0 = A) ; absent ou null = « Je ne sais pas ». */
+async function repondre(prisma, userId, envoiId, { choix, reponse }, maintenant = new Date()) {
   const envoi = await prisma.quizEnvoi.findFirst({ where: { id: envoiId, userId } });
   if (!envoi) throw new Erreur(404, 'Question introuvable.');
   const q = banques.questions.get(envoi.questionId);
   if (!q) throw new Erreur(410, 'Cette question a été retirée de la banque.');
-  const texte = typeof reponse === 'string' ? reponse.trim().slice(0, 2000) : '';
-  const index = q.choix && Number.isInteger(choix) && choix >= 0 && choix < q.choix.length ? choix : null;
+  const position = choix === undefined || choix === null ? null : choix;
+  // Une ancienne page encore ouverte pourrait envoyer du texte : on ne l'enregistre pas.
+  if ((position !== null && !(Number.isInteger(position) && position >= 0 && position < q.choix.length))
+    || (position === null && reponse)) {
+    throw new Erreur(400, 'Recharge la page, puis touche un des choix.');
+  }
+  const j = juger(q, envoi.id, position);
   // Verrou : une seule réponse par envoi, même si le bouton est touché deux fois.
   const pris = await prisma.quizEnvoi.updateMany({
     where: { id: envoi.id, reponduA: null },
-    data: { reponduA: maintenant, reponse: texte || null, choix: index },
+    data: { reponduA: maintenant, reponse: null, choix: j.choix },
   });
   if (!pris.count) throw new Erreur(409, 'Tu as déjà répondu à cette question.');
   try {
-    const j = await correcteur(q, { reponse: texte, choix: index });
-    const base = {
+    return await enregistrerVerdict(prisma, envoi, q, j.verdict, {
       manque: j.manque,
-      juge: j.juge,
-      bonneReponse: q.choix ? `${LETTRES[q.bon]}) ${q.r}` : q.r,
+      bonneReponse: j.bonne,
+      complet: q.r === q.choix[q.bon] ? '' : q.r,
       contexte: q.ctx || '',
       pages: q.p || null,
       document: q.docTitre,
       source: q.docSource,
-    };
-    if (!j.verdict) {
-      return await prisma.quizEnvoi.update({ where: { id: envoi.id }, data: { feedback: base } });
-    }
-    return await enregistrerVerdict(prisma, envoi, q, j.verdict, base, maintenant);
+    }, maintenant);
   } catch (e) {
     // Rien d'enregistré à moitié : la question redevient répondable.
     await prisma.quizEnvoi.updateMany({ where: { id: envoi.id, verdict: null }, data: { reponduA: null } });
     throw e;
   }
-}
-
-/** Martin s'évalue (correcteur en panne) ou corrige le verdict, le jour même de la réponse. */
-async function reevaluer(prisma, userId, envoiId, verdict, maintenant = new Date()) {
-  const envoi = await prisma.quizEnvoi.findFirst({ where: { id: envoiId, userId } });
-  if (!envoi || !envoi.reponduA || !envoi.feedback) throw new Erreur(404, 'Réponse introuvable.');
-  const q = banques.questions.get(envoi.questionId);
-  if (!q) throw new Erreur(410, 'Cette question a été retirée de la banque.');
-  // Une réponse jamais évaluée (correcteur en panne) peut l'être n'importe quand.
-  if (envoi.verdict && jourLocal(envoi.reponduA) !== jourLocal(maintenant)) {
-    throw new Erreur(409, 'On ne peut corriger un verdict que le jour même.');
-  }
-  const plusRecent = await prisma.quizEnvoi.findFirst({
-    where: { userId, questionId: q.id, id: { gt: envoi.id }, verdict: { not: null } },
-  });
-  if (plusRecent) throw new Erreur(409, 'Une réponse plus récente existe pour cette question.');
-  return enregistrerVerdict(prisma, envoi, q, verdict, { ...envoi.feedback }, maintenant);
 }
 
 /** action : 'pause' | 'demain' | 'reprendre' */
@@ -183,4 +164,4 @@ async function etat(prisma, userId, maintenant = new Date()) {
   };
 }
 
-module.exports = { PAR_JOUR, Erreur, reglage, enPause, poser, vueEnvoi, repondre, reevaluer, changerPause, etat };
+module.exports = { PAR_JOUR, Erreur, reglage, enPause, poser, vueEnvoi, repondre, changerPause, etat };

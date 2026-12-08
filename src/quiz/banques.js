@@ -17,8 +17,11 @@ function charger(dossier = DOSSIER) {
     for (const q of banque.questions) {
       if (!q.id || !q.cat || !q.q || !q.r) throw new Error(`[quiz] ${nom} : question incomplète ${q.id || '?'}`);
       if (questions.has(q.id)) throw new Error(`[quiz] ${nom} : id en double ${q.id}`);
-      if (q.choix && !(Number.isInteger(q.bon) && q.bon >= 0 && q.bon < q.choix.length)) {
-        throw new Error(`[quiz] ${nom} : ${q.id} a des choix sans champ "bon" valide`);
+      if (!Array.isArray(q.choix) || q.choix.length !== 4 || new Set(q.choix).size !== 4) {
+        throw new Error(`[quiz] ${nom} : ${q.id} doit avoir 4 choix différents`);
+      }
+      if (!(Number.isInteger(q.bon) && q.bon >= 0 && q.bon < 4)) {
+        throw new Error(`[quiz] ${nom} : ${q.id} sans champ "bon" valide`);
       }
       questions.set(q.id, { ...q, docId: doc.id, docTitre: doc.titre, docSource: doc.source || null });
     }
